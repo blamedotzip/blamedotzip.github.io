@@ -50,7 +50,6 @@ if (entries.length > 0) {
                 element.style.color = v.color;
 
                 element.classList.add("word")
-                if (idx === 0) element.classList.add("in")
 
                 collection.appendChild(element);
             })

@@ -9,6 +9,7 @@ body {
 
     color: #D0D0D0;
     background: #454545;
+    --root-background: #454545;
 }
 
 footer {
@@ -28,8 +29,15 @@ footer {
     height: 100vh;
 }
 
-.inline-flex {
-    display: inline-flex;
+.words-row {
+    display: inline-grid;
+    grid-template-columns: 1fr 1fr;
+    > *:first-child {
+        justify-self: end;
+    }
+    > *:last-child {
+        justify-self: start;
+    }
 }
 
 .discord-yellow {

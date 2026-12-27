@@ -1,27 +1,100 @@
 /* Adapted from https://github.com/programmercloud/rotating-text/ */
 
-.rotating-text {
-    transform: translateX(-80px);
+.words {
+    display: inline-grid;
+    position: relative;
+    mask-image: linear-gradient(
+        to bottom,
+        transparent 0%,
+        black 15%,
+        black 85%,
+        transparent 100%
+    );
+    mask-mode: alpha;
+    overflow: hidden;
+
+    > * {
+        grid-area: 1 / 1;
+        z-index: 1;
+    }
+
+    /* We can't just have a background on the container, because the mask-image puts us in a new z stack */
+    > .words-backdrop {
+        z-index: 0;
+        background-color: var(--root-background, Canvas);
+    }
+
+    /* This sets up animation. If there's 1 word, nothing needs to be animated */
+    &:has(> :nth-child(3)) > .word {
+        --adjusted-count: calc(sibling-count() - 1);
+        --calculated-radius: calc(1lh * var(--adjusted-count) / 2);
+        /* webkit does not like this being zero-radius in either dimension */
+        offset-path: ellipse(1px var(--calculated-radius) at left center);
+
+        animation-duration: calc(var(--adjusted-count) * 4s);
+        animation-delay: calc((sibling-index() - 1) * -4s);
+        animation-name: rotate;
+        animation-iteration-count: infinite;
+        /*
+        Two keyframe transitions: back-to-front and front-to-back. Each should:
+        - wait for a bit
+        - at consistent speed move to just past the start
+        - move (at whatever speed) to just before the end
+        - at consistent speed move to the end
+        */
+        --timing-stable-delay: calc(170% / var(--adjusted-count));
+        --timing-stable-progress: calc(0.8 / var(--adjusted-count));
+        --timing-stable-percentage: calc(15% / var(--adjusted-count) + var(--timing-stable-delay));
+        --timing-stable-progress-end: calc(1 - var(--timing-stable-progress));
+        --timing-stable-percentage-end: calc(100% - (15% / var(--adjusted-count)));
+        animation-timing-function: linear(
+            0 0%,
+            0 var(--timing-stable-delay),
+            var(--timing-stable-progress) var(--timing-stable-percentage),
+            var(--timing-stable-progress-end) var(--timing-stable-percentage-end),
+            1 100%
+        );
+
+        offset-rotate: 0deg;
+        offset-anchor: left center;
+        transform-origin: left center;
+    }
+}
+
+/* this lets firefox compute the var value before substituting into linear(), so the timing doesn't break there */
+@property --timing-stable-delay { syntax: "<percentage>"; inherits: true; initial-value: 85%; }
+@property --timing-stable-percentage { syntax: "<percentage>"; inherits: true; initial-value: 92.5%; }
+@property --timing-stable-percentage-end { syntax: "<percentage>"; inherits: true; initial-value: 92.5%; }
+
+@property --timing-stable-progress { syntax: "<number>"; inherits: true; initial-value: 0.3; }
+@property --timing-stable-progress-end { syntax: "<number>"; inherits: true; initial-value: 0.7; }
+
+/* and this one is for webkit */
+@property --calculated-radius { syntax: "<length>"; inherits: true; initial-value: 1lh; }
+
+@keyframes rotate {
+    0% {
+        offset-distance: 100%;
+        z-index: -3;
+        /* this ensures they rotate the same amount on exit no matter how many you add */
+        transform: rotateX(calc(-180deg * var(--adjusted-count)));
+    }
+
+    50% {
+        offset-distance: 50%;
+        z-index: 1;
+        transform: rotateX(0deg);
+    }
+
+    100% {
+        offset-distance: 0%;
+        z-index: -3;
+        transform: rotateX(calc(180deg * var(--adjusted-count)));
+    }
 }
 
 .word {
-    transform-origin: center center 25px;
-
     text-decoration: none;
-
-    position: absolute;
-    display: inline-flex;
-    opacity: 0;
-}
-
-.word.out {
-    transform: rotateX(90deg);
-    transition: 0.32s cubic-bezier(0.6, 0, 0.7, 0.2);
-}
-.word.in {
-    transition: 0.38s ease;
-    opacity: 1;
-}
-.word.behind {
-    transform: rotateX(-90deg);
+    display: inline-block;
+    text-wrap: nowrap;
 }
