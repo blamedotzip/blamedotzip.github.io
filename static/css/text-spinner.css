@@ -10,6 +10,8 @@
         black 85%,
         transparent 100%
     );
+    mask-mode: alpha;
+    overflow: hidden;
 
     > * {
         grid-area: 1 / 1;
@@ -25,7 +27,9 @@
     /* This sets up animation. If there's 1 word, nothing needs to be animated */
     &:has(> :nth-child(3)) > .word {
         --adjusted-count: calc(sibling-count() - 1);
-        offset-path: ellipse(0 calc(1lh * var(--adjusted-count) / 2) at center);
+        --calculated-radius: calc(1lh * var(--adjusted-count) / 2);
+        /* webkit does not like this being zero-radius in either dimension */
+        offset-path: ellipse(1px var(--calculated-radius) at left center);
 
         animation-duration: calc(var(--adjusted-count) * 4s);
         animation-delay: calc((sibling-index() - 1) * -4s);
@@ -52,7 +56,8 @@
         );
 
         offset-rotate: 0deg;
-        transform-origin: center;
+        offset-anchor: left center;
+        transform-origin: left center;
     }
 }
 
@@ -63,6 +68,9 @@
 
 @property --timing-stable-progress { syntax: "<number>"; inherits: true; initial-value: 0.3; }
 @property --timing-stable-progress-end { syntax: "<number>"; inherits: true; initial-value: 0.7; }
+
+/* and this one is for webkit */
+@property --calculated-radius { syntax: "<length>"; inherits: true; initial-value: 1lh; }
 
 @keyframes rotate {
     0% {
